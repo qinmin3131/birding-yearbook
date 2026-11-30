@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 test('local synthetic photo renders and exports a real PNG', async ({page}) => {
   await page.goto('/');
-  const canvas = page.locator('canvas');
+  const canvas = page.getByLabel('Canvas 验证预览',{exact:true});
   await expect(canvas).toHaveAttribute('width','600');
   const photo = await page.evaluate(() => { const c=document.createElement('canvas'); c.width=100;c.height=50;const ctx=c.getContext('2d')!;ctx.fillStyle='#ff0000';ctx.fillRect(0,0,100,50);return c.toDataURL().split(',')[1]; });
   await page.getByLabel('加载本地照片').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')});
@@ -68,4 +68,24 @@ test('page copy, history, reordering and element geometry remain independent',as
  await expect(page.getByLabel('标题',{exact:true})).toHaveValue('独立副本');
  await page.getByRole('button',{name:'删除页面',exact:true}).click();
  await expect(page.getByLabel('标题',{exact:true})).toHaveValue('我的年度\n观鸟报告');
+});
+
+test('template preview requires confirmation and layer controls keep text',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'添加封面',exact:true}).click();
+ await expect(page.getByRole('dialog')).toBeVisible();
+ await page.getByRole('button',{name:'取消添加'}).click();
+ await expect(page.getByLabel('当前页面').locator('option')).toHaveCount(2);
+ await page.getByRole('button',{name:'添加封面',exact:true}).click();
+ await page.getByRole('button',{name:'确认添加',exact:true}).click();
+ await expect(page.getByLabel('当前页面').locator('option')).toHaveCount(3);
+ await page.getByRole('button',{name:'图层上移',exact:true}).click();
+ await page.getByRole('button',{name:'图层下移',exact:true}).click();
+ await page.getByRole('button',{name:'置于底层',exact:true}).click();
+ await expect(page.getByLabel('标题',{exact:true})).toHaveValue('我的年度\n观鸟报告');
+ const canvas=page.getByLabel('Canvas 验证预览',{exact:true});await canvas.scrollIntoViewIfNeeded();const box=(await canvas.boundingBox())!;
+ await page.mouse.move(box.x+100,box.y+100);await page.mouse.down();await page.mouse.move(box.x+140,box.y+120);
+ await expect(page.getByLabel('元素 x',{exact:true})).not.toHaveValue('0.06');
+ await page.mouse.up();
+ await expect(page.getByLabel('元素 x',{exact:true})).not.toHaveValue('0.06');
 });
