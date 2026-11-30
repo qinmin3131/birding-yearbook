@@ -44,3 +44,28 @@ test('five generated pages and user story export independently',async({page})=>{
   const bytes=await readFile((await(await downloading).path())!);expect(bytes.readUInt32BE(16)).toBe(1800);expect(bytes.readUInt32BE(20)).toBe(2400);
  }
 });
+
+test('page copy, history, reordering and element geometry remain independent',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'复制页面'}).click();
+ await page.getByLabel('标题',{exact:true}).fill('独立副本');
+ await page.getByLabel('当前页面').selectOption('0');
+ await expect(page.getByLabel('标题',{exact:true})).toHaveValue('我的年度\n观鸟报告');
+ await page.getByLabel('当前页面').selectOption('1');
+ await expect(page.getByLabel('标题',{exact:true})).toHaveValue('独立副本');
+ await page.getByLabel('元素 x',{exact:true}).fill('0.2');
+ await expect(page.getByLabel('元素 x',{exact:true})).toHaveValue('0.2');
+ await page.getByRole('button',{name:'撤销',exact:true}).click();
+ await page.getByLabel('当前页面').selectOption('1');
+ await expect(page.getByLabel('元素 x',{exact:true})).toHaveValue('0.06');
+ await page.getByRole('button',{name:'重做',exact:true}).click();
+ await page.getByLabel('当前页面').selectOption('1');
+ await expect(page.getByLabel('元素 x',{exact:true})).toHaveValue('0.2');
+ await page.getByRole('button',{name:'隐藏页面',exact:true}).click();
+ await expect(page.getByRole('button',{name:'导出 PNG',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'显示页面',exact:true}).click();
+ await page.getByRole('button',{name:'页面上移',exact:true}).click();
+ await expect(page.getByLabel('标题',{exact:true})).toHaveValue('独立副本');
+ await page.getByRole('button',{name:'删除页面',exact:true}).click();
+ await expect(page.getByLabel('标题',{exact:true})).toHaveValue('我的年度\n观鸟报告');
+});

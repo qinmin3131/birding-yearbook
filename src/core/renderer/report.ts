@@ -3,7 +3,11 @@ import layouts from '../../../docs/LAYOUT_CATALOG.json';
 import tokens from '../../../docs/DESIGN_TOKENS.json';
 import type { Data } from '../validation/annual';
 import { coverCrop, wrapText } from './cover';
-export interface ReportPage { templateId: string; content: Record<string, unknown> }
+export interface ElementEdit { rect?: {x:number;y:number;width:number;height:number}; locked?:boolean; fontSize?:number; color?:string; fit?:'cover'|'contain'; focusX?:number; focusY?:number }
+export interface ReportPage { templateId: string; layoutId?:string; content: Record<string, unknown>; hidden?:boolean; photo?:HTMLImageElement; edits?:Record<string,ElementEdit>; order?:string[] }
+export function copyPage(page:ReportPage):ReportPage { return {...page,content:JSON.parse(JSON.stringify(page.content)),edits:JSON.parse(JSON.stringify(page.edits??{})),order:page.order?.slice()}; }
+export function pageSlots(page:ReportPage) { const template=templates.templates.find(t=>t.id===page.templateId)!;const layout=layouts.layouts.find(l=>l.id===(page.layoutId??template.layoutId))!;return [...layout.slots].sort((a,b)=>(page.order?.indexOf(a.id)??0)-(page.order?.indexOf(b.id)??0)).map(slot=>({...slot,...page.edits?.[slot.id],rect:page.edits?.[slot.id]?.rect??slot.rect})); }
+
 export function compose(data: Data): ReportPage[] {
  const get=(path:string):unknown => path.split('.').reduce<unknown>((v,k)=>v && typeof v==='object' ? (v as Record<string,unknown>)[k] : undefined,data);
  const pages:ReportPage[]=[];
@@ -38,12 +42,12 @@ export function storyPage(title:string,body:string,timeline:{label:string;text:s
 }
 export function drawReport(ctx:CanvasRenderingContext2D,scale:number,page:ReportPage,photo?:HTMLImageElement):string[] {
  const t=templates.templates.find(t=>t.id===page.templateId);if(!t) throw new Error('未知模板');
- const layout=layouts.layouts.find(l=>l.id===t.layoutId)!;const theme=tokens.themes[0];const warnings:string[]=[];
+ const theme=tokens.themes[0];const warnings:string[]=[];
  ctx.save();ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle=theme.colors.background;ctx.fillRect(0,0,600,800);
  try {
-  for(const slot of layout.slots) {
+  for(const slot of pageSlots(page)) {
    const x=slot.rect.x*600,y=slot.rect.y*800,w=slot.rect.width*600,h=slot.rect.height*800;
-   if(slot.type==='image' && photo) {const r=coverCrop(photo.naturalWidth,photo.naturalHeight,w,h);ctx.drawImage(photo,r.x,r.y,r.width,r.height,x,y,w,h);continue;}
+   if(slot.type==='image' && photo) {const r=coverCrop(photo.naturalWidth,photo.naturalHeight,w,h);if(slot.fit==='contain'){const ratio=Math.min(w/photo.naturalWidth,h/photo.naturalHeight);const dw=photo.naturalWidth*ratio,dh=photo.naturalHeight*ratio;ctx.drawImage(photo,x+(w-dw)/2,y+(h-dh)/2,dw,dh);}else{ctx.drawImage(photo,(photo.naturalWidth-r.width)*(slot.focusX??.5),(photo.naturalHeight-r.height)*(slot.focusY??.5),r.width,r.height,x,y,w,h);}continue;}
    if(slot.type==='gradient' && photo) {const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);continue;}
    const value=page.content[slot.id];if(value===undefined || value==='') continue;
    ctx.fillStyle=theme.colors.textPrimary;ctx.textBaseline='top';
@@ -52,10 +56,10 @@ export function drawReport(ctx:CanvasRenderingContext2D,scale:number,page:Report
     series.forEach((s,i)=>{const bx=x+i*w/12;ctx.fillStyle=theme.colors.accent;if(s.value!==null)ctx.fillRect(bx,y+h-40-(s.value/max)*(h-80),w/12-8,(s.value/max)*(h-80));ctx.fillStyle=theme.colors.textPrimary;ctx.fillText(s.label,bx,y+h-28);ctx.fillText(s.value===null?'—':String(s.value),bx,y+h-48-(s.value??0)/max*(h-80));});ctx.fillText(String(page.content.unit),x,y);continue;
    }
    let text=String(value);if(slot.type==='timeline')text=(value as {label:string;text:string}[]).map(v=>`${v.label}  ${v.text}`).join('\n');
-   const role=(slot.role??'body') as keyof typeof theme.typography.roles;const style=theme.typography.roles[role];let size=style.size;let lines:string[]=[];
-   for(;size>=style.size*.75;size--) {ctx.font=`${style.weight} ${size}px ${theme.typography.fontFamily}`;lines=wrapText(text,w,s=>ctx.measureText(s).width);if(lines.length*size*style.lineHeight<=h && lines.every(l=>ctx.measureText(l).width<=w))break;}
-   if(size<style.size*.75){warnings.push(`${slot.id} 文字超出区域，请缩短`);continue;}
-   ctx.fillStyle=photo && (slot.color==='overlayText'||slot.color==='accent')?'#F5F0E7':slot.color==='accent'?theme.colors.accent:theme.colors.textPrimary;
+   const role=(slot.role??'body') as keyof typeof theme.typography.roles;const style=theme.typography.roles[role];let size=slot.fontSize??style.size;const initialSize=size;let lines:string[]=[];
+   for(;size>=initialSize*.75;size--) {ctx.font=`${style.weight} ${size}px ${theme.typography.fontFamily}`;lines=wrapText(text,w,s=>ctx.measureText(s).width);if(lines.length*size*style.lineHeight<=h && lines.every(l=>ctx.measureText(l).width<=w))break;}
+   if(size<initialSize*.75){warnings.push(`${slot.id} 文字超出区域，请缩短`);continue;}
+   ctx.fillStyle=slot.color?.startsWith('#')?slot.color:photo && (slot.color==='overlayText'||slot.color==='accent')?'#F5F0E7':slot.color==='accent'?theme.colors.accent:theme.colors.textPrimary;
    lines.forEach((l,i)=>ctx.fillText(l,x,y+i*size*style.lineHeight));
   }
  }finally{ctx.restore();}
