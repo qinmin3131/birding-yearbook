@@ -1,0 +1,34 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ProbeAdapter } from '../platforms/contracts';
+import { drawProbe, WIDTH, HEIGHT, EXPORT_SCALE } from '../core/renderer/probe';
+import './probe.css';
+export function Probe({ adapter }: { adapter: ProbeAdapter }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [photo, setPhoto] = useState<HTMLImageElement>();
+  const [status, setStatus] = useState('仅在本机处理；刷新后清空。');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let active = true; void (async () => { if (document.fonts) await document.fonts.ready; if (active && canvas.current) { const ctx = canvas.current.getContext('2d'); if (ctx) drawProbe(ctx, 1, photo); else setStatus('Canvas 2D 不可用'); } })(); return () => { active = false; }; }, [photo]);
+  async function load(file?: File) {
+    if (!file) return;
+    setBusy(true); let url = '';
+    try {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) throw new Error('请选择 20 MiB 以内的 JPEG、PNG 或 WebP');
+      url = URL.createObjectURL(file); const image = new Image();
+      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('照片解码失败')); image.src = url; });
+      if (image.naturalWidth * image.naturalHeight > 40000000) throw new Error('验证页暂不支持超过 4000 万像素的图片');
+      setPhoto(image); setStatus(image.naturalWidth < 1584 || image.naturalHeight < 1260 ? '照片已加载；输出区域分辨率可能不足。' : '照片已在本机加载。');
+    } catch (error) { setStatus(String(error)); } finally { if (url) URL.revokeObjectURL(url); setBusy(false); }
+  }
+  async function exportPng() {
+    setBusy(true); const output = document.createElement('canvas');
+    try {
+      if (document.fonts) await document.fonts.ready;
+      output.width = WIDTH * EXPORT_SCALE; output.height = HEIGHT * EXPORT_SCALE;
+      const ctx = output.getContext('2d'); if (!ctx) throw new Error('Canvas 2D 不可用');
+      drawProbe(ctx, EXPORT_SCALE, photo);
+      const blob = await new Promise<Blob>((resolve, reject) => output.toBlob(b => b ? resolve(b) : reject(new Error('PNG 编码失败')), 'image/png'));
+      await adapter.exportPng(blob); setStatus('1800×2400 PNG 已交给浏览器下载，请检查下载结果。');
+    } catch (error) { setStatus(String(error)); } finally { output.width = 0; output.height = 0; setBusy(false); }
+  }
+  return <main><h1>观鸟年鉴 · M0 验证</h1><p>{adapter.platform} / 600×800 预览 / 1800×2400 PNG</p><p>仅选择您有权使用且已检查敏感信息的照片。导出重新绘制，不复制源 EXIF。照片署名和使用权由您保留。</p><label>加载本地照片 <input aria-label="加载本地照片" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void load(e.target.files?.[0]); e.target.value = ''; }} /></label><button disabled={busy || !adapter.pngExport} onClick={() => void exportPng()}>导出 PNG</button><button disabled={busy} onClick={() => setPhoto(undefined)}>移除照片</button>{!adapter.pngExport && <p>相册保存、存储：blocked，等待小红书真机验证。</p>}<p role="status">{status}</p><canvas ref={canvas} width={WIDTH} height={HEIGHT} aria-label="Canvas 验证预览" /></main>;
+}

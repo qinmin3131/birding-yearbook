@@ -1,0 +1,10 @@
+import { readFile, writeFile } from 'node:fs/promises';
+const path = 'dist/xiaohongshu/index.html';
+let html = await readFile(path, 'utf8');
+const pattern = /<script([^>]*id="vite-legacy-entry"[^>]*)>([^<]+)<\/script>/;
+const match = html.match(pattern);
+if (!match) throw new Error('Unexpected legacy HTML');
+await writeFile('dist/xiaohongshu/boot.js', match[2]);
+html = html.replace(pattern, '<script$1 src="./boot.js"></script>');
+if (/<script[^>]*>\s*[^<\s]/.test(html)) throw new Error('Inline script forbidden');
+await writeFile(path, html);

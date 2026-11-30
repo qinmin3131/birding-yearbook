@@ -1,0 +1,17 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+test('local synthetic photo renders and exports a real PNG', async ({page}) => {
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('width','600');
+  const photo = await page.evaluate(() => { const c=document.createElement('canvas'); c.width=100;c.height=50;const ctx=c.getContext('2d')!;ctx.fillStyle='#ff0000';ctx.fillRect(0,0,100,50);return c.toDataURL().split(',')[1]; });
+  await page.getByLabel('加载本地照片').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')});
+  await expect(page.getByRole('status')).toContainText('照片已加载');
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByRole('button',{name:'导出 PNG'}).click();
+  const download=await downloadPromise; const bytes=await readFile((await download.path())!);
+  expect(bytes.subarray(1,4).toString()).toBe('PNG');
+  expect(bytes.readUInt32BE(16)).toBe(1800);expect(bytes.readUInt32BE(20)).toBe(2400);
+  expect(bytes.includes(Buffer.from('eXIf'))).toBe(false);
+  await page.screenshot({path:'test-results/m0-preview.png',fullPage:true});
+});
