@@ -1,0 +1,63 @@
+import templates from '../../../docs/TEMPLATE_CATALOG.json';
+import layouts from '../../../docs/LAYOUT_CATALOG.json';
+import tokens from '../../../docs/DESIGN_TOKENS.json';
+import type { Data } from '../validation/annual';
+import { coverCrop, wrapText } from './cover';
+export interface ReportPage { templateId: string; content: Record<string, unknown> }
+export function compose(data: Data): ReportPage[] {
+ const get=(path:string):unknown => path.split('.').reduce<unknown>((v,k)=>v && typeof v==='object' ? (v as Record<string,unknown>)[k] : undefined,data);
+ const pages:ReportPage[]=[];
+ for(const id of ['cover','annual-overview','monthly-footprint','bird-of-year','closing']) {
+  const t=templates.templates.find(t=>t.id===id)!;
+  if(!t.requiredPaths.every(p=>get(p)!==undefined)) continue;
+  const content:Record<string,unknown>={};
+  for(const f of t.fields) {
+   if(!f.binding) { if(f.defaultText) content[f.slotId]=f.defaultText; continue; }
+   const v=get(f.binding.path); if(v===undefined && f.binding.format!=='coverage') continue;
+   switch(f.binding.format) {
+    case 'count': content[f.slotId]=`${v} ${f.binding.label}`; break;
+    case 'coverage': {const c=data.coverage as {start:string;end:string}|undefined;content[f.slotId]=c?`${c.start} — ${c.end}`:'基于已提供记录';break;}
+    case 'months':content[f.slotId]=`出现月份：${(v as number[]).join('、')}`;break;
+    case 'monthlyReports': {const months=v as Record<string,number>[];const key=months.some(m=>m.reportCount!==undefined)?'reportCount':'observationDays';if(!months.some(m=>m[key]!==undefined)) continue;content.chart=Array.from({length:12},(_,i)=>({label:String(i+1),value:months.find(m=>m.month===i+1)?.[key]??null}));content.unit=key==='reportCount'?'份报告':'个观鸟日';break;}
+    default:content[f.slotId]=String(v);
+   }
+  }
+  if(id==='annual-overview') {
+   const labels:Record<string,string>={reportCount:'份报告',observationDays:'个观鸟日',speciesCount:'种鸟',provinceCount:'个省级地区',individualCount:'记录只次',cityCount:'个城市',locationCount:'个地点'};
+   const o=data.overview as Record<string,number>;const values=Object.entries(labels).filter(([k])=>o[k]!==undefined).map(([k,label])=>`${o[k]} ${label}`);
+   if(!values.length) continue;
+   for(let i=1;i<=4;i++) delete content[`metric${i}`];values.slice(0,4).forEach((v,i)=>content[`metric${i+1}`]=v);
+  }
+  if(id==='monthly-footprint' && !content.chart) continue;
+  pages.push({templateId:id,content});
+ }
+ return pages;
+}
+export function storyPage(title:string,body:string,timeline:{label:string;text:string}[]): ReportPage {
+ return {templateId:'special-story',content:{title,body,timeline:timeline.filter(x=>x.label.trim() && x.text.trim())}};
+}
+export function drawReport(ctx:CanvasRenderingContext2D,scale:number,page:ReportPage,photo?:HTMLImageElement):string[] {
+ const t=templates.templates.find(t=>t.id===page.templateId);if(!t) throw new Error('未知模板');
+ const layout=layouts.layouts.find(l=>l.id===t.layoutId)!;const theme=tokens.themes[0];const warnings:string[]=[];
+ ctx.save();ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle=theme.colors.background;ctx.fillRect(0,0,600,800);
+ try {
+  for(const slot of layout.slots) {
+   const x=slot.rect.x*600,y=slot.rect.y*800,w=slot.rect.width*600,h=slot.rect.height*800;
+   if(slot.type==='image' && photo) {const r=coverCrop(photo.naturalWidth,photo.naturalHeight,w,h);ctx.drawImage(photo,r.x,r.y,r.width,r.height,x,y,w,h);continue;}
+   if(slot.type==='gradient' && photo) {const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);continue;}
+   const value=page.content[slot.id];if(value===undefined || value==='') continue;
+   ctx.fillStyle=theme.colors.textPrimary;ctx.textBaseline='top';
+   if(slot.type==='chart') {
+    const series=value as {label:string;value:number|null}[];const max=Math.max(1,...series.map(s=>s.value??0));ctx.font='12px system-ui';
+    series.forEach((s,i)=>{const bx=x+i*w/12;ctx.fillStyle=theme.colors.accent;if(s.value!==null)ctx.fillRect(bx,y+h-40-(s.value/max)*(h-80),w/12-8,(s.value/max)*(h-80));ctx.fillStyle=theme.colors.textPrimary;ctx.fillText(s.label,bx,y+h-28);ctx.fillText(s.value===null?'—':String(s.value),bx,y+h-48-(s.value??0)/max*(h-80));});ctx.fillText(String(page.content.unit),x,y);continue;
+   }
+   let text=String(value);if(slot.type==='timeline')text=(value as {label:string;text:string}[]).map(v=>`${v.label}  ${v.text}`).join('\n');
+   const role=(slot.role??'body') as keyof typeof theme.typography.roles;const style=theme.typography.roles[role];let size=style.size;let lines:string[]=[];
+   for(;size>=style.size*.75;size--) {ctx.font=`${style.weight} ${size}px ${theme.typography.fontFamily}`;lines=wrapText(text,w,s=>ctx.measureText(s).width);if(lines.length*size*style.lineHeight<=h && lines.every(l=>ctx.measureText(l).width<=w))break;}
+   if(size<style.size*.75){warnings.push(`${slot.id} 文字超出区域，请缩短`);continue;}
+   ctx.fillStyle=photo && (slot.color==='overlayText'||slot.color==='accent')?'#F5F0E7':slot.color==='accent'?theme.colors.accent:theme.colors.textPrimary;
+   lines.forEach((l,i)=>ctx.fillText(l,x,y+i*size*style.lineHeight));
+  }
+ }finally{ctx.restore();}
+ return warnings;
+}

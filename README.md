@@ -20,3 +20,5 @@ pnpm dev
 构建：`pnpm build:web`、`pnpm build:xiaohongshu`，分别输出 dist/web 和 dist/xiaohongshu。
 
 M1 支持封面文字、照片裁切、渐变、中文换行与溢出提示；详见 [M1 实测记录](docs/M1_VALIDATION.md)。
+
+M2 已加入年度 JSON 校验、确认生成预览及纪录片六页渲染，详见 [M2 验证记录](docs/M2_VALIDATION.md)。当前内容仅存会话，刷新即清空。

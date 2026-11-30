@@ -23,6 +23,24 @@ test('no-photo cover exports and overflowing title blocks export', async ({page}
  const bytes=await readFile((await (await downloading).path())!);
  expect(bytes.readUInt32BE(16)).toBe(1800);
  await page.getByLabel('标题',{exact:true}).fill('观鸟'.repeat(200));
- await expect(page.getByRole('alert')).toContainText('标题文字超出区域');
+ await expect(page.getByRole('alert')).toContainText('title 文字超出区域');
  await expect(page.getByRole('button',{name:'导出 PNG'})).toBeDisabled();
+});
+
+test('five generated pages and user story export independently',async({page})=>{
+ await page.goto('/');
+ await page.getByLabel('年度 JSON').fill(JSON.stringify({schemaVersion:1,year:2026,overview:{reportCount:0},monthly:[{month:1,reportCount:0}],mostFrequentSpecies:{name:'测试鸟',reportCount:1}}));
+ await page.getByRole('button',{name:'校验数据',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('超过对应总量');
+ await page.getByLabel('年度 JSON').fill(JSON.stringify({schemaVersion:1,year:2026,overview:{reportCount:1},monthly:[{month:1,reportCount:0}],mostFrequentSpecies:{name:'测试鸟',reportCount:1}}));
+ await page.getByRole('button',{name:'校验数据',exact:true}).click();
+ await page.getByRole('button',{name:'确认生成新预览'}).click();
+ await page.getByLabel('故事 title',{exact:true}).fill('自制测试故事');
+ await page.getByRole('button',{name:'添加故事页'}).click();
+ for(let i=0;i<6;i++){
+  await page.getByLabel('当前页面').selectOption(String(i));
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'导出 PNG'}).click();
+  const bytes=await readFile((await(await downloading).path())!);expect(bytes.readUInt32BE(16)).toBe(1800);expect(bytes.readUInt32BE(20)).toBe(2400);
+ }
 });
