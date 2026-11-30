@@ -89,3 +89,21 @@ test('template preview requires confirmation and layer controls keep text',async
  await page.mouse.up();
  await expect(page.getByLabel('元素 x',{exact:true})).not.toHaveValue('0.06');
 });
+
+test('template library, binding restoration and story node editing',async({page})=>{
+ await page.goto('/');
+ await expect(page.getByRole('button',{name:'预览模板：年度总览',exact:true})).toBeDisabled();
+ await page.getByLabel('选中元素').selectOption('eyebrow');
+ await page.getByRole('button',{name:'解除数据绑定',exact:true}).click();
+ await page.getByLabel('eyebrow',{exact:true}).fill('自定义');
+ await page.getByRole('button',{name:'恢复数据绑定',exact:true}).click();
+ await expect(page.getByLabel('eyebrow',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'预览模板：特别故事',exact:true}).click();
+ await page.getByRole('button',{name:'确认添加',exact:true}).click();
+ await page.getByRole('button',{name:'添加时间节点',exact:true}).click();
+ await page.getByLabel('节点日期 0',{exact:true}).fill('2026-05-01');
+ await page.getByLabel('节点内容 0',{exact:true}).fill('用户主动填写的测试故事');
+ await expect(page.getByLabel('节点内容 0',{exact:true})).toHaveValue('用户主动填写的测试故事');
+ await page.getByRole('button',{name:'删除节点 1',exact:true}).click();
+ await expect(page.getByLabel('节点内容 0',{exact:true})).toHaveCount(0);
+});

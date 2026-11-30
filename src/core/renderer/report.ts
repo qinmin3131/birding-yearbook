@@ -4,8 +4,8 @@ import tokens from '../../../docs/DESIGN_TOKENS.json';
 import type { Data } from '../validation/annual';
 import { coverCrop, wrapText } from './cover';
 export interface ElementEdit { rect?: {x:number;y:number;width:number;height:number}; locked?:boolean; fontSize?:number; color?:string; fit?:'cover'|'contain'; focusX?:number; focusY?:number }
-export interface ReportPage { templateId: string; layoutId?:string; content: Record<string, unknown>; hidden?:boolean; photo?:HTMLImageElement; edits?:Record<string,ElementEdit>; order?:string[] }
-export function copyPage(page:ReportPage):ReportPage { return {...page,content:JSON.parse(JSON.stringify(page.content)),edits:JSON.parse(JSON.stringify(page.edits??{})),order:page.order?.slice()}; }
+export interface ReportPage { templateId: string; layoutId?:string; content: Record<string, unknown>; unbound?:Record<string,unknown>; hidden?:boolean; photo?:HTMLImageElement; edits?:Record<string,ElementEdit>; order?:string[] }
+export function copyPage(page:ReportPage):ReportPage { return {...page,unbound:page.unbound?JSON.parse(JSON.stringify(page.unbound)):undefined,content:JSON.parse(JSON.stringify(page.content)),edits:JSON.parse(JSON.stringify(page.edits??{})),order:page.order?.slice()}; }
 export function pageSlots(page:ReportPage) { const template=templates.templates.find(t=>t.id===page.templateId)!;const layout=layouts.layouts.find(l=>l.id===(page.layoutId??template.layoutId))!;return [...layout.slots].sort((a,b)=>(page.order?.indexOf(a.id)??0)-(page.order?.indexOf(b.id)??0)).map(slot=>({...slot,...page.edits?.[slot.id],rect:page.edits?.[slot.id]?.rect??slot.rect})); }
 
 export function compose(data: Data): ReportPage[] {
@@ -55,7 +55,7 @@ export function drawReport(ctx:CanvasRenderingContext2D,scale:number,page:Report
     const series=value as {label:string;value:number|null}[];const max=Math.max(1,...series.map(s=>s.value??0));ctx.font='12px system-ui';
     series.forEach((s,i)=>{const bx=x+i*w/12;ctx.fillStyle=theme.colors.accent;if(s.value!==null)ctx.fillRect(bx,y+h-40-(s.value/max)*(h-80),w/12-8,(s.value/max)*(h-80));ctx.fillStyle=theme.colors.textPrimary;ctx.fillText(s.label,bx,y+h-28);ctx.fillText(s.value===null?'—':String(s.value),bx,y+h-48-(s.value??0)/max*(h-80));});ctx.fillText(String(page.content.unit),x,y);continue;
    }
-   let text=String(value);if(slot.type==='timeline')text=(value as {label:string;text:string}[]).map(v=>`${v.label}  ${v.text}`).join('\n');
+   let text=String(value);if(slot.type==='timeline')text=(value as {label:string;text:string}[]).filter(v=>v.label.trim()&&v.text.trim()).map(v=>`${v.label}  ${v.text}`).join('\n');
    const role=(slot.role??'body') as keyof typeof theme.typography.roles;const style=theme.typography.roles[role];let size=slot.fontSize??style.size;const initialSize=size;let lines:string[]=[];
    for(;size>=initialSize*.75;size--) {ctx.font=`${style.weight} ${size}px ${theme.typography.fontFamily}`;lines=wrapText(text,w,s=>ctx.measureText(s).width);if(lines.length*size*style.lineHeight<=h && lines.every(l=>ctx.measureText(l).width<=w))break;}
    if(size<initialSize*.75){warnings.push(`${slot.id} 文字超出区域，请缩短`);continue;}
@@ -64,4 +64,13 @@ export function drawReport(ctx:CanvasRenderingContext2D,scale:number,page:Report
   }
  }finally{ctx.restore();}
  return warnings;
+}
+
+export function boundSlot(page:ReportPage,id:string) {
+ return !!templates.templates.find(t=>t.id===page.templateId)?.fields.find(f=>f.slotId===id)?.binding && !(id in (page.unbound??{}));
+}
+export function toggleBinding(page:ReportPage,id:string):ReportPage {
+ if(boundSlot(page,id)) return {...page,unbound:{...page.unbound,[id]:page.content[id]}};
+ if(id in (page.unbound??{})){const unbound={...page.unbound};const value=unbound[id];delete unbound[id];return {...page,unbound,content:{...page.content,[id]:value}};}
+ return page;
 }
