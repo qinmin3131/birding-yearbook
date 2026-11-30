@@ -15,3 +15,14 @@ test('local synthetic photo renders and exports a real PNG', async ({page}) => {
   expect(bytes.includes(Buffer.from('eXIf'))).toBe(false);
   await page.screenshot({path:'test-results/m0-preview.png',fullPage:true});
 });
+
+test('no-photo cover exports and overflowing title blocks export', async ({page}) => {
+ await page.goto('/');
+ const downloading=page.waitForEvent('download');
+ await page.getByRole('button',{name:'导出 PNG'}).click();
+ const bytes=await readFile((await (await downloading).path())!);
+ expect(bytes.readUInt32BE(16)).toBe(1800);
+ await page.getByLabel('标题',{exact:true}).fill('观鸟'.repeat(200));
+ await expect(page.getByRole('alert')).toContainText('标题文字超出区域');
+ await expect(page.getByRole('button',{name:'导出 PNG'})).toBeDisabled();
+});

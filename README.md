@@ -1,6 +1,6 @@
 # Birding Yearbook
 
-纯前端年度观鸟报告编辑器，当前仅完成 M0 工程与 Canvas 技术验证。无账号、后端、模型调用或外部素材。
+纯前端年度观鸟报告编辑器，当前完成 M0 工程初始化及 M1 纪录片封面渲染纵切。无账号、后端、模型调用或外部素材。
 
 ```sh
 npm install -g pnpm@11.25.0
@@ -18,3 +18,5 @@ pnpm dev
 
 检查：`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm test:e2e`。
 构建：`pnpm build:web`、`pnpm build:xiaohongshu`，分别输出 dist/web 和 dist/xiaohongshu。
+
+M1 支持封面文字、照片裁切、渐变、中文换行与溢出提示；详见 [M1 实测记录](docs/M1_VALIDATION.md)。
