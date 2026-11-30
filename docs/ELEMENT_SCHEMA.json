@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "slotId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "image",
+        "text",
+        "stat",
+        "chart",
+        "timeline",
+        "shape",
+        "gradient"
+      ]
+    },
+    "rect": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "y": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "visible": {
+      "type": "boolean"
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "content": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assetId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "focusX": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "focusY": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "assetId",
+            "focusX",
+            "focusY"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "label",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      ]
+    },
+    "binding": {
+      "type": "string",
+      "minLength": 1
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "display",
+            "heading",
+            "subheading",
+            "body",
+            "caption",
+            "data"
+          ]
+        },
+        "color": {
+          "enum": [
+            "background",
+            "surface",
+            "textPrimary",
+            "accent",
+            "textSecondary",
+            "overlayText"
+          ]
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 120
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "slotId",
+    "type",
+    "rect",
+    "visible",
+    "locked"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "const": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "enum": [
+              "statistics",
+              "story",
+              "photography",
+              "free"
+            ]
+          },
+          "layoutId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "autoAdd": {
+            "type": "boolean"
+          },
+          "requiredPaths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slotId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "defaultText": {
+                  "type": "string"
+                },
+                "binding": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "format": {
+                      "enum": [
+                        "plain",
+                        "year",
+                        "count",
+                        "coverage",
+                        "months",
+                        "monthlyReports",
+                        "monthlyDays",
+                        "footer"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "format"
+                  ],
+                  "additionalProperties": false
+                },
+                "prompt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "editable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "slotId",
+                "editable"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "fallback": {
+            "enum": [
+              "solid",
+              "compact",
+              "skip"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "category",
+          "layoutId",
+          "autoAdd",
+          "requiredPaths",
+          "fields",
+          "fallback"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "templates"
+  ],
+  "additionalProperties": false
+}

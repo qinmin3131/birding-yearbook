@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "year": 2026,
+  "coverage": {
+    "start": "2026-01-01",
+    "end": "2026-10-31"
+  },
+  "overview": {
+    "reportCount": 80,
+    "observationDays": 62,
+    "speciesCount": 210,
+    "provinceCount": 4
+  },
+  "monthly": [
+    {
+      "month": 1,
+      "reportCount": 7
+    },
+    {
+      "month": 2,
+      "reportCount": 12
+    }
+  ],
+  "mostFrequentSpecies": {
+    "name": "麻雀",
+    "reportCount": 45,
+    "months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "singleReportSpeciesCount": 30
+}

@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "cover",
+      "version": 1,
+      "name": "年度封面",
+      "category": "free",
+      "layoutId": "hero",
+      "autoAdd": true,
+      "requiredPaths": [
+        "year"
+      ],
+      "fields": [
+        {
+          "slotId": "eyebrow",
+          "editable": false,
+          "binding": {
+            "path": "year",
+            "format": "year"
+          }
+        },
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "我的年度\n观鸟报告"
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": "这一年，与鸟相遇"
+        },
+        {
+          "slotId": "photo",
+          "editable": true,
+          "prompt": "选择年度代表照片"
+        }
+      ],
+      "fallback": "solid"
+    },
+    {
+      "id": "annual-overview",
+      "version": 1,
+      "name": "年度总览",
+      "category": "statistics",
+      "layoutId": "stat-grid",
+      "autoAdd": true,
+      "requiredPaths": [
+        "overview"
+      ],
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "这一年的观鸟记录"
+        },
+        {
+          "slotId": "metric1",
+          "editable": false,
+          "binding": {
+            "path": "overview.reportCount",
+            "format": "count",
+            "label": "份报告"
+          }
+        },
+        {
+          "slotId": "metric2",
+          "editable": false,
+          "binding": {
+            "path": "overview.observationDays",
+            "format": "count",
+            "label": "个观鸟日"
+          }
+        },
+        {
+          "slotId": "metric3",
+          "editable": false,
+          "binding": {
+            "path": "overview.speciesCount",
+            "format": "count",
+            "label": "种鸟"
+          }
+        },
+        {
+          "slotId": "metric4",
+          "editable": false,
+          "binding": {
+            "path": "overview.provinceCount",
+            "format": "count",
+            "label": "个省级地区"
+          }
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "coverage",
+            "format": "coverage"
+          }
+        }
+      ],
+      "fallback": "compact"
+    },
+    {
+      "id": "bird-of-year",
+      "version": 1,
+      "name": "年度主角",
+      "category": "statistics",
+      "layoutId": "big-number",
+      "autoAdd": true,
+      "requiredPaths": [
+        "mostFrequentSpecies.name",
+        "mostFrequentSpecies.reportCount"
+      ],
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "这一年，谁最常与你相遇？"
+        },
+        {
+          "slotId": "photo",
+          "editable": true,
+          "prompt": "上传该物种照片"
+        },
+        {
+          "slotId": "name",
+          "editable": false,
+          "binding": {
+            "path": "mostFrequentSpecies.name",
+            "format": "plain"
+          }
+        },
+        {
+          "slotId": "metric1",
+          "editable": false,
+          "binding": {
+            "path": "mostFrequentSpecies.reportCount",
+            "format": "count",
+            "label": "份报告"
+          }
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "mostFrequentSpecies.months",
+            "format": "months"
+          }
+        }
+      ],
+      "fallback": "solid"
+    },
+    {
+      "id": "monthly-footprint",
+      "version": 1,
+      "name": "时间足迹",
+      "category": "statistics",
+      "layoutId": "chart-editorial",
+      "autoAdd": true,
+      "requiredPaths": [
+        "monthly"
+      ],
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "从一月走到十二月"
+        },
+        {
+          "slotId": "chart",
+          "editable": false,
+          "binding": {
+            "path": "monthly",
+            "format": "monthlyReports"
+          }
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": "每一次出发，都留下了记录。"
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "special-story",
+      "version": 1,
+      "name": "特别故事",
+      "category": "story",
+      "layoutId": "timeline",
+      "autoAdd": false,
+      "requiredPaths": [],
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "一个值得记住的故事"
+        },
+        {
+          "slotId": "photo",
+          "editable": true,
+          "prompt": "选择故事主图"
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "prompt": "写下观察经历与感受"
+        },
+        {
+          "slotId": "timeline",
+          "editable": true,
+          "prompt": "填写真实日期与观察内容"
+        }
+      ],
+      "fallback": "solid"
+    },
+    {
+      "id": "closing",
+      "version": 1,
+      "name": "年度结语",
+      "category": "free",
+      "layoutId": "quote-poster",
+      "autoAdd": true,
+      "requiredPaths": [
+        "year"
+      ],
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "下一年，继续出发"
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": "每一份记录，都让时间有迹可循。"
+        },
+        {
+          "slotId": "footer",
+          "editable": false,
+          "binding": {
+            "path": "year",
+            "format": "footer"
+          }
+        },
+        {
+          "slotId": "photo",
+          "editable": true,
+          "prompt": "选择结语照片"
+        }
+      ],
+      "fallback": "solid"
+    }
+  ]
+}
