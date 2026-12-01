@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { unzipSync, strFromU8 } from 'fflate';
 import { readFile } from 'node:fs/promises';
 test('local synthetic photo renders and exports a real PNG', async ({page}) => {
   await page.goto('/');
@@ -6,7 +7,7 @@ test('local synthetic photo renders and exports a real PNG', async ({page}) => {
   await expect(canvas).toHaveAttribute('width','600');
   const photo = await page.evaluate(() => { const c=document.createElement('canvas'); c.width=100;c.height=50;const ctx=c.getContext('2d')!;ctx.fillStyle='#ff0000';ctx.fillRect(0,0,100,50);return c.toDataURL().split(',')[1]; });
   await page.getByLabel('加载本地照片').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')});
-  await expect(page.getByRole('status')).toContainText('照片已加载');
+  await expect(page.getByRole('status')).toContainText('照片已加载');await expect(page.getByRole('note')).toContainText('已保存到本机');await page.reload();await expect(page.getByLabel('标题',{exact:true})).toBeVisible();await expect.poll(()=>page.getByLabel('Canvas 验证预览',{exact:true}).evaluate((c:HTMLCanvasElement)=>c.getContext('2d')!.getImageData(100,100,1,1).data[0])).toBe(255);
   const downloadPromise=page.waitForEvent('download');
   await page.getByRole('button',{name:'导出 PNG',exact:true}).click();
   const download=await downloadPromise; const bytes=await readFile((await download.path())!);
@@ -121,7 +122,6 @@ test('draft survives reload with edited title and geometry',async({page})=>{
 test('draft archive roundtrip restores title',async({page})=>{
  await page.goto('/');await page.getByLabel('标题',{exact:true}).fill('归档往返');
  const waiting=page.waitForEvent('download');await page.getByRole('button',{name:'导出草稿备份',exact:true}).click();const path=(await(await waiting).path())!;
- await page.getByLabel('标题',{exact:true}).fill('临时修改');await page.getByLabel('导入草稿备份',{exact:true}).setInputFiles(path);
+ const archive=unzipSync(new Uint8Array(await readFile(path)));expect(JSON.parse(strFromU8(archive['manifest.json'])).schemaVersion).toBe(1);await page.getByLabel('标题',{exact:true}).fill('临时修改');await page.getByLabel('导入草稿备份',{exact:true}).setInputFiles(path);
  await expect(page.getByLabel('标题',{exact:true})).toHaveValue('归档往返');
 });
-
