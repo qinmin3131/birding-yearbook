@@ -107,3 +107,13 @@ test('template library, binding restoration and story node editing',async({page}
  await page.getByRole('button',{name:'删除节点 1',exact:true}).click();
  await expect(page.getByLabel('节点内容 0',{exact:true})).toHaveCount(0);
 });
+
+test('draft survives reload with edited title and geometry',async({page})=>{
+ await page.goto('/');
+ await page.getByLabel('标题',{exact:true}).fill('刷新恢复测试');
+ await page.getByLabel('元素 x',{exact:true}).fill('0.12');
+ await expect(page.getByRole('note')).toContainText('已保存到本机');
+ await page.reload();
+ await expect(page.getByLabel('标题',{exact:true})).toHaveValue('刷新恢复测试');
+ await expect(page.getByLabel('元素 x',{exact:true})).toHaveValue('0.12');
+});
