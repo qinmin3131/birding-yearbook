@@ -8,7 +8,7 @@ test('local synthetic photo renders and exports a real PNG', async ({page}) => {
   await page.getByLabel('加载本地照片').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')});
   await expect(page.getByRole('status')).toContainText('照片已加载');
   const downloadPromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'导出 PNG'}).click();
+  await page.getByRole('button',{name:'导出 PNG',exact:true}).click();
   const download=await downloadPromise; const bytes=await readFile((await download.path())!);
   expect(bytes.subarray(1,4).toString()).toBe('PNG');
   expect(bytes.readUInt32BE(16)).toBe(1800);expect(bytes.readUInt32BE(20)).toBe(2400);
@@ -19,12 +19,12 @@ test('local synthetic photo renders and exports a real PNG', async ({page}) => {
 test('no-photo cover exports and overflowing title blocks export', async ({page}) => {
  await page.goto('/');
  const downloading=page.waitForEvent('download');
- await page.getByRole('button',{name:'导出 PNG'}).click();
+ await page.getByRole('button',{name:'导出 PNG',exact:true}).click();
  const bytes=await readFile((await (await downloading).path())!);
  expect(bytes.readUInt32BE(16)).toBe(1800);
  await page.getByLabel('标题',{exact:true}).fill('观鸟'.repeat(200));
  await expect(page.getByRole('alert')).toContainText('title 文字超出区域');
- await expect(page.getByRole('button',{name:'导出 PNG'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'导出 PNG',exact:true})).toBeDisabled();
 });
 
 test('five generated pages and user story export independently',async({page})=>{
@@ -40,7 +40,7 @@ test('five generated pages and user story export independently',async({page})=>{
  for(let i=0;i<6;i++){
   await page.getByLabel('当前页面').selectOption(String(i));
   await expect(page.getByRole('alert')).toHaveCount(0);
-  const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'导出 PNG'}).click();
+  const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'导出 PNG',exact:true}).click();
   const bytes=await readFile((await(await downloading).path())!);expect(bytes.readUInt32BE(16)).toBe(1800);expect(bytes.readUInt32BE(20)).toBe(2400);
  }
 });
@@ -117,3 +117,11 @@ test('draft survives reload with edited title and geometry',async({page})=>{
  await expect(page.getByLabel('标题',{exact:true})).toHaveValue('刷新恢复测试');
  await expect(page.getByLabel('元素 x',{exact:true})).toHaveValue('0.12');
 });
+
+test('draft archive roundtrip restores title',async({page})=>{
+ await page.goto('/');await page.getByLabel('标题',{exact:true}).fill('归档往返');
+ const waiting=page.waitForEvent('download');await page.getByRole('button',{name:'导出草稿备份',exact:true}).click();const path=(await(await waiting).path())!;
+ await page.getByLabel('标题',{exact:true}).fill('临时修改');await page.getByLabel('导入草稿备份',{exact:true}).setInputFiles(path);
+ await expect(page.getByLabel('标题',{exact:true})).toHaveValue('归档往返');
+});
+
