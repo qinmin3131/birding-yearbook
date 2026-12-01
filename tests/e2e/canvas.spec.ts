@@ -125,3 +125,16 @@ test('draft archive roundtrip restores title',async({page})=>{
  const archive=unzipSync(new Uint8Array(await readFile(path)));expect(JSON.parse(strFromU8(archive['manifest.json'])).schemaVersion).toBe(1);await page.getByLabel('标题',{exact:true}).fill('临时修改');await page.getByLabel('导入草稿备份',{exact:true}).setInputFiles(path);
  await expect(page.getByLabel('标题',{exact:true})).toHaveValue('归档往返');
 });
+
+test('named project snapshots stay independent',async({page})=>{
+ await page.goto('/');await page.getByLabel('标题',{exact:true}).fill('项目甲');await page.getByLabel('项目名称',{exact:true}).fill('项目甲');await page.getByRole('button',{name:'另存项目',exact:true}).click();
+ await expect(page.getByLabel('本机项目').locator('option')).toHaveCount(2);
+ await page.getByLabel('标题',{exact:true}).fill('项目乙');await page.getByLabel('本机项目').selectOption({label:'项目甲'});await page.getByRole('button',{name:'打开项目',exact:true}).click();await expect(page.getByLabel('标题',{exact:true})).toHaveValue('项目甲');
+ await page.getByRole('button',{name:'撤销',exact:true}).click();await expect(page.getByLabel('标题',{exact:true})).toHaveValue('项目乙');
+});
+
+test('complete manual form validates minimal year and rejects invalid year',async({page})=>{
+ await page.goto('/');await page.getByText('完整年度数据手填',{exact:true}).click();
+ await page.getByLabel('完整手填 annual.year',{exact:true}).fill('1800');await page.getByRole('button',{name:'检查完整手填数据',exact:true}).click();await expect(page.getByRole('alert')).toContainText('整数范围不合法');
+ await page.getByLabel('完整手填 annual.year',{exact:true}).fill('2025');await page.getByRole('button',{name:'检查完整手填数据',exact:true}).click();await page.getByRole('button',{name:'确认生成新预览',exact:true}).click();await expect(page.getByLabel('年度 JSON',{exact:true})).toHaveValue(/2025/);
+});
