@@ -8,11 +8,13 @@ export interface ReportPage { templateId: string; layoutId?:string; content: Rec
 export function copyPage(page:ReportPage):ReportPage { return {...page,unbound:page.unbound?JSON.parse(JSON.stringify(page.unbound)):undefined,content:JSON.parse(JSON.stringify(page.content)),edits:JSON.parse(JSON.stringify(page.edits??{})),order:page.order?.slice()}; }
 export function pageSlots(page:ReportPage) { const template=templates.templates.find(t=>t.id===page.templateId)!;const layout=layouts.layouts.find(l=>l.id===(page.layoutId??template.layoutId))!;return [...layout.slots].sort((a,b)=>(page.order?.indexOf(a.id)??0)-(page.order?.indexOf(b.id)??0)).map(slot=>({...slot,...page.edits?.[slot.id],rect:page.edits?.[slot.id]?.rect??slot.rect})); }
 
-export function compose(data: Data): ReportPage[] {
+export function compose(data: Data, includeOptional=false): ReportPage[] {
  const get=(path:string):unknown => path.split('.').reduce<unknown>((v,k)=>v && typeof v==='object' ? (v as Record<string,unknown>)[k] : undefined,data);
  const pages:ReportPage[]=[];
- for(const id of ['cover','annual-overview','monthly-footprint','bird-of-year','closing']) {
+ for(const id of ['cover','opening','annual-overview','monthly-footprint','peak-month','first-encounter','bird-of-year','regular-species','life-species','single-report','largest-checklist','favorite-location','annual-map','unique-location','conservation','annual-photo','free-page','closing']) {
   const t=templates.templates.find(t=>t.id===id)!;
+  if(!t.autoAdd&&!includeOptional)continue;
+  if(id==='single-report'&&data.singleReportSpeciesCount===0)continue;
   if(!t.requiredPaths.every(p=>get(p)!==undefined)) continue;
   const content:Record<string,unknown>={};
   for(const f of t.fields) {
@@ -23,7 +25,11 @@ export function compose(data: Data): ReportPage[] {
     case 'coverage': {const c=data.coverage as {start:string;end:string}|undefined;content[f.slotId]=c?`${c.start} — ${c.end}`:'基于已提供记录';break;}
     case 'months':content[f.slotId]=`出现月份：${(v as number[]).join('、')}`;break;
     case 'monthlyReports': {const months=v as Record<string,number>[];const key=months.some(m=>m.reportCount!==undefined)?'reportCount':'observationDays';if(!months.some(m=>m[key]!==undefined)) continue;content.chart=Array.from({length:12},(_,i)=>({label:String(i+1),value:months.find(m=>m.month===i+1)?.[key]??null}));content.unit=key==='reportCount'?'份报告':'个观鸟日';break;}
-    default:content[f.slotId]=String(v);
+    default: {
+ if(f.binding.path==='regularSpecies')content[f.slotId]=(v as {name:string;months:number[]}[]).map(x=>x.name+'：'+x.months.join('、')+'月').join('\n');
+ else if(f.binding.path==='conservation'){const x=v as Record<string,unknown>;const names:Record<string,string>={nationalClass1:'国家一级',nationalClass2:'国家二级',iucnNTOrAbove:'IUCN NT及以上'};content[f.slotId]=Object.entries(names).filter(([k])=>x[k]!==undefined).map(([k,label])=>label+' '+x[k]+' 种').join('\n')+'\n'+[x.nationalListVersion,x.iucnVersion].filter(Boolean).join(' / ');}
+ else content[f.slotId]=String(v)+(f.binding.label??'');break;
+ }
    }
   }
   if(id==='annual-overview') {

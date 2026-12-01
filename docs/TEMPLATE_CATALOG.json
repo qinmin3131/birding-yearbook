@@ -251,6 +251,395 @@
         }
       ],
       "fallback": "solid"
+    },
+    {
+      "id": "opening",
+      "version": 1,
+      "name": "开场短句",
+      "layoutId": "quote-poster",
+      "requiredPaths": [],
+      "autoAdd": false,
+      "category": "free",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "这一年，与鸟相遇"
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": ""
+        }
+      ],
+      "fallback": "solid"
+    },
+    {
+      "id": "peak-month",
+      "version": 1,
+      "name": "最活跃月份",
+      "layoutId": "quote-poster",
+      "requiredPaths": [
+        "peakMonth"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "最活跃的月份"
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "peakMonth.month",
+            "format": "plain",
+            "label": "月"
+          }
+        },
+        {
+          "slotId": "footer",
+          "editable": false,
+          "binding": {
+            "path": "peakMonth.reportCount",
+            "format": "count",
+            "label": "份报告"
+          }
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "first-encounter",
+      "version": 1,
+      "name": "年度第一次",
+      "layoutId": "quote-poster",
+      "requiredPaths": [
+        "firstEncounter.date"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "年度第一次相遇"
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "firstEncounter.date",
+            "format": "plain"
+          }
+        },
+        {
+          "slotId": "footer",
+          "editable": false,
+          "binding": {
+            "path": "firstEncounter.location",
+            "format": "plain"
+          }
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "regular-species",
+      "version": 1,
+      "name": "常见老朋友",
+      "layoutId": "quote-poster",
+      "requiredPaths": [
+        "regularSpecies"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "常见的老朋友"
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "regularSpecies",
+            "format": "plain"
+          }
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "life-species",
+      "version": 1,
+      "name": "年度新相遇",
+      "layoutId": "big-number",
+      "requiredPaths": [
+        "lifeSpeciesCount",
+        "historyBaseline"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "年度生命鸟"
+        },
+        {
+          "slotId": "metric1",
+          "editable": false,
+          "binding": {
+            "path": "lifeSpeciesCount",
+            "format": "count",
+            "label": "种生命鸟"
+          }
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": "基于完整历史名录与已提供年度记录"
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "single-report",
+      "version": 1,
+      "name": "一期一会",
+      "layoutId": "big-number",
+      "requiredPaths": [
+        "singleReportSpeciesCount"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "一期一会"
+        },
+        {
+          "slotId": "metric1",
+          "editable": false,
+          "binding": {
+            "path": "singleReportSpeciesCount",
+            "format": "count",
+            "label": "种鸟"
+          }
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": "在所提供记录中，仅出现于一份报告"
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "largest-checklist",
+      "version": 1,
+      "name": "年度大场面",
+      "layoutId": "quote-poster",
+      "requiredPaths": [
+        "largestChecklist"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "年度大场面"
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "largestChecklist.individualCount",
+            "format": "count",
+            "label": "记录只次"
+          }
+        },
+        {
+          "slotId": "footer",
+          "editable": false,
+          "binding": {
+            "path": "largestChecklist.date",
+            "format": "plain"
+          }
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "favorite-location",
+      "version": 1,
+      "name": "年度主场",
+      "layoutId": "quote-poster",
+      "requiredPaths": [
+        "favoriteLocationByVisits"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "年度主场"
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "favoriteLocationByVisits.name",
+            "format": "plain"
+          }
+        },
+        {
+          "slotId": "footer",
+          "editable": false,
+          "binding": {
+            "path": "favoriteLocationByVisits.visitCount",
+            "format": "count",
+            "label": "个到访日"
+          }
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "unique-location",
+      "version": 1,
+      "name": "宝藏地点",
+      "layoutId": "quote-poster",
+      "requiredPaths": [
+        "uniqueSpeciesLocation"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "宝藏地点"
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "uniqueSpeciesLocation.name",
+            "format": "plain"
+          }
+        },
+        {
+          "slotId": "footer",
+          "editable": false,
+          "binding": {
+            "path": "uniqueSpeciesLocation.uniqueSpeciesCount",
+            "format": "count",
+            "label": "种仅在此地记录的鸟"
+          }
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "conservation",
+      "version": 1,
+      "name": "珍贵相遇",
+      "layoutId": "quote-poster",
+      "requiredPaths": [
+        "conservation"
+      ],
+      "autoAdd": true,
+      "category": "statistics",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "珍贵相遇"
+        },
+        {
+          "slotId": "body",
+          "editable": false,
+          "binding": {
+            "path": "conservation",
+            "format": "plain"
+          }
+        }
+      ],
+      "fallback": "skip"
+    },
+    {
+      "id": "annual-map",
+      "version": 1,
+      "name": "年度地图",
+      "layoutId": "hero",
+      "requiredPaths": [],
+      "autoAdd": false,
+      "category": "free",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "年度地图"
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": "请主动提供已脱敏且有权使用的地图截图"
+        }
+      ],
+      "fallback": "solid"
+    },
+    {
+      "id": "annual-photo",
+      "version": 1,
+      "name": "年度照片",
+      "layoutId": "hero",
+      "requiredPaths": [],
+      "autoAdd": false,
+      "category": "free",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": "我的年度照片"
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": ""
+        }
+      ],
+      "fallback": "solid"
+    },
+    {
+      "id": "free-page",
+      "version": 1,
+      "name": "自由页面",
+      "layoutId": "quote-poster",
+      "requiredPaths": [],
+      "autoAdd": false,
+      "category": "free",
+      "fields": [
+        {
+          "slotId": "title",
+          "editable": true,
+          "defaultText": ""
+        },
+        {
+          "slotId": "body",
+          "editable": true,
+          "defaultText": ""
+        }
+      ],
+      "fallback": "solid"
     }
   ]
 }

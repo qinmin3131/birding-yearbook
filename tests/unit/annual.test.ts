@@ -8,7 +8,7 @@ test('minimal input skips statistics and preserves zero',()=>{
  expect(p[1].content.metric1).toBe('0 份报告');expect(p[1].content.metric2).toBeUndefined();
 });
 test('example produces five automatic pages and explicit story is independent',()=>{
- expect(compose(parseAnnual(JSON.stringify(example))).map(p=>p.templateId)).toEqual(['cover','annual-overview','monthly-footprint','bird-of-year','closing']);
+ expect(compose(parseAnnual(JSON.stringify(example))).map(p=>p.templateId)).toEqual(['cover','annual-overview','monthly-footprint','bird-of-year','single-report','closing']);
  expect(storyPage('我的故事','',[]).content.timeline).toEqual([]);
 });
 test('rejects unsafe structures and semantic conflicts',()=>{

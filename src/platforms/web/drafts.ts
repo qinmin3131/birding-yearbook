@@ -1,3 +1,4 @@
+import { validatePages } from '../../core/storage/validateDraft';
 import type { ReportPage } from '../../core/renderer/report';
 import { pageSlots } from '../../core/renderer/report';
 import { parseAnnual } from '../../core/validation/annual';
@@ -10,7 +11,7 @@ export async function saveDraft(draft:Draft,expected:number,key='current'):Promi
  const db=await database();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction(['drafts','assets'],'readwrite');const store=tx.objectStore('drafts');const r=store.get(key);r.onsuccess=()=>{if((r.result?.revision??0)!==expected){tx.abort();return;}for(const [key,blob] of assets)tx.objectStore('assets').put(blob,key);store.put(stored,key);};tx.oncomplete=()=>resolve();tx.onabort=()=>reject(new Error('草稿保存冲突或事务失败；当前编辑仍在内存，请勿刷新'));tx.onerror=()=>reject(tx.error);});}finally{db.close();}
 }
 export async function loadDraft(key='current'):Promise<Draft|undefined>{const db=await database();try{const stored=await new Promise<StoredDraft|undefined>((resolve,reject)=>{const tx=db.transaction('drafts','readonly');const r=tx.objectStore('drafts').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});if(!stored)return;
- if(stored.version!==1)throw new Error('未知草稿版本，保留原件');parseAnnual(stored.annual);if(!Array.isArray(stored.pages)||!stored.pages.length||stored.pages.length>100)throw new Error('草稿页面数量无效');
+ if(stored.version!==1)throw new Error('未知草稿版本，保留原件');parseAnnual(stored.annual);validatePages(stored.pages);if(!Array.isArray(stored.pages)||!stored.pages.length||stored.pages.length>100)throw new Error('草稿页面数量无效');
  const pages:ReportPage[]=[];for(const p of stored.pages){pageSlots(p);const {image:legacyImage,assetKey,...rest}=p;const image=assetKey?await new Promise<Blob>((resolve,reject)=>{const r=db.transaction('assets','readonly').objectStore('assets').get(assetKey);r.onsuccess=()=>r.result?resolve(r.result):reject(new Error('草稿照片资产缺失'));r.onerror=()=>reject(r.error);}):legacyImage;let photo:HTMLImageElement|undefined;if(image){const url=URL.createObjectURL(image);try{photo=new Image();await new Promise<void>((resolve,reject)=>{photo!.onload=()=>resolve();photo!.onerror=()=>reject(new Error('草稿图片损坏'));photo!.src=url;});}finally{URL.revokeObjectURL(url);}}pages.push({...rest,photo});}return {...stored,pages};
  }finally{db.close();}}
 
